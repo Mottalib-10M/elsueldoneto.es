@@ -4,6 +4,7 @@ import GuiaLayout from '../../../layouts/GuiaLayout.astro';
 import MiniSimAutonome from '../../../components/calc/MiniSimAutonome';
 import { calcularJubilacion, porcentajePorMeses, PARAMS_JUBILACION as J, BASES_2026 } from '../../../lib/jubilacion-engine';
 import { fuentesJubilacion, enFuentes, eurEN as eur, eurEN2 as eur2, numEN as num } from '../../../lib/fuentes';
+import { pensiones2027 as N, fuentePensiones2027 } from '../../../data/pensiones-2027';
 
 const M = J.minimasAnuales, P14 = J.pagasAnuales;
 const ref = { hoyAnio: 2026, hoyMes: 10 };
@@ -17,10 +18,21 @@ const rows = [
   { k: 'Spouse not dependent', c: 'conyugeNoACargo' as const },
 ];
 
+const up = (a: number, b: number) => `+${num((b / a - 1) * 100, 1)}%`;
+const short = { conyugeACargo: 'dependent spouse', unipersonal: 'single', conyugeNoACargo: 'spouse not dependent' };
+const rows2027 = [
+  ...rows.map((r) => [`Minimum 65+, ${short[r.c]}`, eur2(M['65'][r.c] / P14), eur2(N.minimasAnuales['65'][r.c] / P14), up(M['65'][r.c], N.minimasAnuales['65'][r.c])]),
+  ['Maximum pension', eur2(J.pensionMaximaMensual), eur2(N.pensionMaximaMensual), up(J.pensionMaximaMensual, N.pensionMaximaMensual)],
+  ['Non-contributory', eur2(J.pensionNoContributivaAnual / P14), eur2(N.pensionNoContributivaAnual / P14), up(J.pensionNoContributivaAnual, N.pensionNoContributivaAnual)],
+  ['Income limit, single (year)', eur(J.limiteIngresosMinimos.sinConyuge), eur(N.limiteIngresosMinimos.sinConyuge), up(J.limiteIngresosMinimos.sinConyuge, N.limiteIngresosMinimos.sinConyuge)],
+  ['Income limit, couple (year)', eur(J.limiteIngresosMinimos.conConyuge), eur(N.limiteIngresosMinimos.conConyuge), up(J.limiteIngresosMinimos.conConyuge, N.limiteIngresosMinimos.conConyuge)],
+];
+
 const title = 'Minimum and Maximum Pension Spain 2026: Monthly Amounts';
 const description = `Minimum and maximum state retirement pension in Spain for 2026: the ${eur2(J.pensionMaximaMensual)} monthly cap, minimums by household, the income limit and the means-tested top-up.`;
 const faqs = [
   { question: 'What is the minimum state pension in Spain in 2026?', answer: `From age 65: ${eur2(M['65'].conyugeACargo / P14)} a month with a dependent spouse, ${eur2(M['65'].unipersonal / P14)} for a single-person household and ${eur2(M['65'].conyugeNoACargo / P14)} with a spouse who is not dependent, in 14 payments, under annex I of Royal Decree-law 3/2026. Under 65, the last two figures are slightly lower.` },
+  { question: 'How much do Spanish pensions go up in 2027?', answer: `Contributory pensions rise by ${num(N.revalorizacion * 100, 1)}% from 1 January 2027, the average inflation rate from December 2025 to November 2026, under Royal Decree-law 46/2026 (BOE, 16 December 2026). Minimum pensions rise faster: from 65 with a dependent spouse the minimum becomes ${eur2(N.minimasAnuales['65'].conyugeACargo / P14)} a month, and the non-contributory pension ${eur2(N.pensionNoContributivaAnual / P14)}. The cap is ${eur2(N.pensionMaximaMensual)} a month.` },
   { question: 'Does everyone get at least the minimum?', answer: `No. The top-up to the minimum is means-tested and requires residence in Spain. Your other income, excluding the pension, must stay below ${eur(J.limiteIngresosMinimos.sinConyuge)} a year, or ${eur(J.limiteIngresosMinimos.conConyuge)} with a dependent spouse. Rental income and savings income count towards that limit.` },
   { question: 'Is the top-up paid if I live abroad?', answer: 'No. Article 59 of the General Social Security Act ties the minimum-pension supplement to residence in Spain. If you move abroad after retiring, Social Security keeps paying your contributory pension, uprated every year, but the supplement stops. Tell Social Security about the move to avoid having to repay it later.' },
   { question: 'How is the maximum pension uprated?', answer: 'Since 2025 the maximum rises each year by the general pension uprating, linked to inflation, plus an extra 0.115 percentage points compounded every year until 2050, under transitional provision 39. The aim is to narrow the gap between the maximum pension and the maximum contribution base.' },
@@ -57,6 +69,25 @@ const related = [
     </div>
     <p>
       Minimum pensions rose much faster than pensions in general, which went up {num(J.revalorizacion2026 * 100, 1)}% in 2026: the law now ties them to the poverty threshold. "Dependent spouse" means a spouse who lives with you and has no income above the legal limit; otherwise the third row applies. With the same career as the example above but a dependent spouse, the pension would be topped up to {eur(lowCouple.pensionMensual)}.
+    </p>
+  </section>
+
+  <section id="pensions-2027">
+    <h2 class="text-2xl font-bold text-charcoal dark:text-gray-100">Spanish pensions in 2027: a {num(N.revalorizacion * 100, 1)}% rise and new minimums</h2>
+    <p>
+      <a href={fuentePensiones2027} class="text-brand hover:underline" target="_blank" rel="noopener">Royal Decree-law 46/2026</a>, published in the BOE on 16 December 2026, uprates contributory pensions by {num(N.revalorizacion * 100, 1)}% from 1 January 2027. The figure is the average of the twelve annual inflation rates from December 2025 to November 2026, the rule in article 58 of the General Social Security Act, so a pension of €1,200 a month in December becomes {eur2(1200 * (1 + N.revalorizacion))} in January, still over 14 payments. Minimum and non-contributory pensions rise much more, as the law keeps moving them towards the poverty line, while the pension cap is {eur2(N.pensionMaximaMensual)} a month, {eur(N.pensionMaximaAnual)} a year.
+    </p>
+    <div class="overflow-x-auto">
+      <table class="my-4 w-full border-collapse text-sm">
+        <caption class="sr-only">Minimum, maximum and non-contributory pensions in Spain, 2026 and 2027</caption>
+        <thead><tr class="border-b-2 border-gray-300 dark:border-gray-600"><th scope="col" class="px-3 py-2 text-left">Per month, 14 payments</th><th scope="col" class="px-3 py-2 text-right">2026</th><th scope="col" class="px-3 py-2 text-right">2027</th><th scope="col" class="px-3 py-2 text-right">Rise</th></tr></thead>
+        <tbody class="tabular-nums">
+          {rows2027.map(([k, a, b, c]) => <tr class="border-b border-gray-100 dark:border-gray-700"><td class="px-3 py-1">{k}</td><td class="px-3 py-1 text-right">{a}</td><td class="px-3 py-1 text-right">{b}</td><td class="px-3 py-1 text-right">{c}</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Below 65, the single-person minimum becomes {eur2(N.minimasAnuales.menor65.unipersonal / P14)} a month and the minimum with a spouse who is not dependent {eur2(N.minimasAnuales.menor65.conyugeNoACargo / P14)} (annex I of the same decree-law). Nobody has to apply: the uprating shows up in the January payment. The simulator on this page keeps the 2026 amounts for pensions paid this year.
     </p>
   </section>
 

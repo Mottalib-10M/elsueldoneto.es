@@ -1,4 +1,6 @@
 [
   {"page": "/", "chiffre": "Base máxima de cotización 2027", "source": "Orden de cotización 2027, Ministerio de Inclusión, Seguridad Social y Migraciones, BOE", "relireLe": "2027-01-15"},
-  {"page": "/en/", "chiffre": "Maximum contribution base 2027", "source": "Orden de cotización 2027, Ministerio de Inclusión, Seguridad Social y Migraciones, BOE", "relireLe": "2027-01-15"}
+  {"page": "/en/", "chiffre": "Maximum contribution base 2027", "source": "Orden de cotización 2027, Ministerio de Inclusión, Seguridad Social y Migraciones, BOE", "relireLe": "2027-01-15"},
+  {"page": "/guias/tramos-irpf-espana/", "chiffre": "Escalas autonómicas del IRPF 2027", "source": "Leyes de presupuestos o de medidas fiscales de cada comunidad autónoma (boletines autonómicos)", "relireLe": "2027-01-15"},
+  {"page": "/guias/pension-minima-maxima-jubilacion/", "chiffre": "Convalidación del Real Decreto-ley 46/2026 (pensiones 2027) por el Congreso", "source": "BOE, resolución de convalidación https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373", "relireLe": "2027-02-01"}
 ]

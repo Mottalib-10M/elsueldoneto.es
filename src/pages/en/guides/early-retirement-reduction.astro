@@ -9,6 +9,14 @@ import { fuentesJubilacion, enFuentes, eurEN as eur, numEN as num } from '../../
 const A = J.anticipada;
 const CV = A.coefVoluntaria as Record<string, number[]>, CI = A.coefInvoluntaria as Record<string, number[]>;
 const DT = (A.coefSobreTope as Record<string, Record<string, number[]>>)['2026'];
+const DT27 = (A.coefSobreTope as Record<string, Record<string, number[]>>)['2027'];
+const E27 = J.edad['2027'];
+const yrs = (m: number) => aniosMeses(m, 'en');
+const ages27 = [
+  ['Ordinary retirement age', yrs(E27.edadConUmbralMeses), yrs(E27.edadSinUmbralMeses)],
+  ['Voluntary early retirement, from', yrs(E27.edadConUmbralMeses - A.voluntaria.mesesMax), yrs(E27.edadSinUmbralMeses - A.voluntaria.mesesMax)],
+  ['Involuntary early retirement, from', yrs(E27.edadConUmbralMeses - A.involuntaria.mesesMax), yrs(E27.edadSinUmbralMeses - A.involuntaria.mesesMax)],
+];
 const ref = { hoyAnio: 2026, hoyMes: 10 };
 const p = { anioNacimiento: 1965, mesNacimiento: 2, mesesCotizadosHoy: 444, baseActual: 2900, ...ref };
 const ord = calcularJubilacion(p);
@@ -75,6 +83,37 @@ const related = [
     <h2 class="text-2xl font-bold text-charcoal dark:text-gray-100">High earners: the reduction is applied to the maximum</h2>
     <p>
       When your regulatory base times your percentage exceeds the maximum pension ({eur(J.pensionMaximaMensual)}), voluntary early retirement coefficients are applied to the maximum rather than to your theoretical pension (article 210.3), using a transitional scale that tightens every year until 2033 (transitional provision 34). In 2026, two years early with under 38 years and 6 months of contributions costs {num(DT['24'][0], 2)}% of the maximum instead of {num(CV['24'][0], 2)}%. A director born in December 1962 who always contributed at the maximum base and retires now, {top.mesesAnticipo} months early, receives {eur(top.pensionMensual)}.
+    </p>
+  </section>
+
+  <section id="early-retirement-2027">
+    <h2 class="text-2xl font-bold text-charcoal dark:text-gray-100">Early retirement in Spain in 2027: ages and reduction table</h2>
+    <p>
+      2027 is the last step of the 2011 pension reform timetable (transitional provision 7 of the General Social Security Act). The ordinary retirement age settles at {yrs(E27.edadConUmbralMeses)} if you have {yrs(E27.umbralMeses)} of contributions, and {yrs(E27.edadSinUmbralMeses)} otherwise. Early retirement is counted back from that age, {A.voluntaria.mesesMax} months for the voluntary route and {A.involuntaria.mesesMax} months after a dismissal:
+    </p>
+    <div class="overflow-x-auto">
+      <table class="my-4 w-full border-collapse text-sm">
+        <caption class="sr-only">Ordinary and early retirement ages in Spain in 2027</caption>
+        <thead><tr class="border-b-2 border-gray-300 dark:border-gray-600"><th scope="col" class="px-3 py-2 text-left">In 2027</th><th scope="col" class="px-3 py-2 text-right">{yrs(E27.umbralMeses)} contributed or more</th><th scope="col" class="px-3 py-2 text-right">Less</th></tr></thead>
+        <tbody>
+          {ages27.map(([k, a, b]) => <tr class="border-b border-gray-100 dark:border-gray-700"><td class="px-3 py-1">{k}</td><td class="px-3 py-1 text-right">{a}</td><td class="px-3 py-1 text-right">{b}</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      The article 208 and 207 scales above do not change in 2027. What tightens is the transitional scale for people whose pension would exceed the cap (transitional provision 34), applied in 2027 to a maximum pension of €3,481 a month under Royal Decree-law 46/2026:
+    </p>
+    <div class="overflow-x-auto">
+      <table class="my-4 w-full border-collapse text-sm">
+        <caption class="sr-only">Reduction applied to the maximum pension, 2026 and 2027</caption>
+        <thead><tr class="border-b-2 border-gray-300 dark:border-gray-600"><th scope="col" class="px-3 py-2 text-left">Months early</th><th scope="col" class="px-3 py-2 text-right">Under 38 y 6 m, 2026</th><th scope="col" class="px-3 py-2 text-right">Under 38 y 6 m, 2027</th><th scope="col" class="px-3 py-2 text-right">44 y 6 m or more, 2026</th><th scope="col" class="px-3 py-2 text-right">44 y 6 m or more, 2027</th></tr></thead>
+        <tbody class="tabular-nums">
+          {['1', '12', '24'].map((k) => <tr class="border-b border-gray-100 dark:border-gray-700"><td class="px-3 py-1">{k}</td><td class="px-3 py-1 text-right">{num(DT[k][0], 2)}%</td><td class="px-3 py-1 text-right">{num(DT27[k][0], 2)}%</td><td class="px-3 py-1 text-right">{num(DT[k][3], 2)}%</td><td class="px-3 py-1 text-right">{num(DT27[k][3], 2)}%</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Two years early with under 38 and a half years of contributions now costs {num(DT27['24'][0], 2)}% of the cap instead of {num(DT['24'][0], 2)}% in 2026, and the scale keeps rising every year until it meets the general one in 2033. The simulator uses the age and scale of the year you retire in.
     </p>
   </section>
 

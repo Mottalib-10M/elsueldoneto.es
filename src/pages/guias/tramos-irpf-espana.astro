@@ -2,6 +2,8 @@
 import Clamp from '../../components/ui/Clamp.astro';
 import Layout from '../../components/layout/Layout.astro';
 import { tramosEstatales2026 } from '../../data/irpf-2026';
+import { cambios2027 as c27, fuentes2027 } from '../../data/cambios-2027';
+import { eurES2 } from '../../lib/fuentes';
 import { getCCAAByCodigo, type CCAACodigo } from '../../data/comunidades-autonomas';
 /** Tipo marginal total (estatal + autonómico) para una base liquidable dada, leído en las escalas oficiales. */
 const marginal = (codigo: CCAACodigo, base: number) => {
@@ -135,6 +137,13 @@ import MiniSimAutonome from '../../components/calc/MiniSimAutonome';
         </table>
         <p>
           Esta escala se aplica sobre la base liquidable general, es decir, después de restar las cotizaciones a la Seguridad Social, los gastos deducibles (2.000 €) y, en su caso, la reducción por rendimientos del trabajo.
+        </p>
+      </section>
+
+      <section id="tramos-irpf-2027">
+        <h2 class="text-2xl font-bold text-charcoal dark:text-gray-100">Tramos del IRPF en 2027: la escala estatal no cambia</h2>
+        <p>
+          Para 2027, la escala estatal es la misma de la tabla anterior: el <a href={fuentes2027.deduccion} class="text-brand hover:underline" target="_blank" rel="noopener">Real Decreto-ley 38/2026</a> (BOE del 18 de noviembre de 2026) no toca el artículo 63 de la Ley del IRPF y solo amplía la deducción para salarios bajos, que pasa a {eurES2(c27.deduccionSMI.importe)} al año hasta {eurES2(c27.deduccionSMI.hasta)} brutos y se agota en {eurES2(c27.deduccionSMI.agotaEn)}. Con ella, quien cobre el SMI de 2027 ({eurES2(c27.smiAnual)} al año) no paga IRPF en ninguna comunidad de régimen común con las escalas autonómicas de 2026. Los tramos autonómicos de 2027 los fija cada comunidad en su ley de presupuestos o de medidas fiscales; hasta que se publiquen, las tablas de esta guía muestran las escalas de 2026.
         </p>
       </section>
 

@@ -8,6 +8,8 @@ import { reduccionRendimientosTrabajo2026, gastosDeduciblesTrabajo2026 } from '.
 import { formatEuros, formatEurosRound, formatPercent } from '../lib/format-es';
 import { eurES2 } from '../lib/fuentes';
 import { cambios2027 as c27, smi2026, smiNeto2027, tipoEmpleadoIndefinido2027, fuentes2027 } from '../data/cambios-2027';
+import { pensiones2027 as p27, fuentePensiones2027 } from '../data/pensiones-2027';
+import { seguridadSocial2026 } from '../data/seguridad-social-2026';
 
 // Cifras del ejemplo y de la tabla calculadas con el mismo motor que la calculadora (Madrid, soltero, 14 pagas).
 const e = (n: number) => formatEurosRound(n);
@@ -25,6 +27,7 @@ const description = `Introduce tu salario bruto y obtén tu sueldo neto exacto e
 const pct2 = (x: number) => `${(x * 100).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
 const filas2027 = [
   ['SMI mensual (14 pagas)', formatEuros(smi2026.mensual), formatEuros(c27.smiMensual)],
+  ['SMI mensual (12 pagas)', eurES2(smi2026.anual / 12), eurES2(c27.smiAnual / 12)],
   ['SMI anual', formatEuros(smi2026.anual), formatEuros(c27.smiAnual)],
   ['Deducción del SMI en el IRPF', eurES2(smi2026.deduccion.importe), eurES2(c27.deduccionSMI.importe)],
   ['Deducción: se agota en', eurES2(smi2026.deduccion.hasta + smi2026.deduccion.importe / smi2026.deduccion.coeficiente), eurES2(c27.deduccionSMI.agotaEn)],
@@ -32,13 +35,13 @@ const filas2027 = [
   ['Cotización del trabajador (indefinido)', pct2(tipoEmpleadoIndefinido2027 - c27.meiEmpleado + smi2026.meiEmpleado), pct2(tipoEmpleadoIndefinido2027)],
   ['Cuota de solidaridad, tramos 1 / 2 / 3 (total)', smi2026.solidaridadTotal.map(pct2).join(' / '), c27.solidaridadTotal.map(pct2).join(' / ')],
   ['Tarifa estatal del IRPF', 'art. 63 Ley 35/2006', 'sin cambios (RDL 38/2026)'],
-  ['Base máxima de cotización', '5.101,20 €/mes', 'pendiente de la Orden de cotización'],
+  ['Base máxima de cotización (al mes)', eurES2(seguridadSocial2026.baseMaximaMensual), `+${pct2(p27.subidaBaseMaxima)}: ${eurES2(seguridadSocial2026.baseMaximaMensual * (1 + p27.subidaBaseMaxima))}`],
 ];
 
 const faqs = [
   {
     question: '¿Qué cambia en el sueldo neto en 2027?',
-    answer: `Ya es oficial: el SMI sube a ${formatEuros(c27.smiMensual)} al mes en 14 pagas (${formatEuros(c27.smiAnual)} al año, Real Decreto 1013/2026), la deducción del IRPF para salarios bajos pasa a ${eurES2(c27.deduccionSMI.importe)} y llega hasta ${eurES2(c27.deduccionSMI.agotaEn)} brutos (Real Decreto-ley 38/2026), y el MEI del trabajador sube al ${pct2(c27.meiEmpleado)}, con lo que la cotización de un indefinido queda en el ${pct2(tipoEmpleadoIndefinido2027)}. La tarifa estatal del IRPF no cambia; la base máxima de 2027 se conocerá con la Orden de cotización que publique en el BOE el Ministerio de Inclusión, Seguridad Social y Migraciones (la de 2026 salió el 31 de marzo de 2026, con efectos desde enero). La calculadora pasará a 2027 en cuanto esté publicada.`,
+    answer: `Ya es oficial: el SMI sube a ${formatEuros(c27.smiMensual)} al mes en 14 pagas (${formatEuros(c27.smiAnual)} al año, Real Decreto 1013/2026), la deducción del IRPF para salarios bajos pasa a ${eurES2(c27.deduccionSMI.importe)} y llega hasta ${eurES2(c27.deduccionSMI.agotaEn)} brutos (Real Decreto-ley 38/2026), y el MEI del trabajador sube al ${pct2(c27.meiEmpleado)}, con lo que la cotización de un indefinido queda en el ${pct2(tipoEmpleadoIndefinido2027)}. La tarifa estatal del IRPF no cambia. La base máxima de 2027 sube un ${pct2(p27.subidaBaseMaxima)} (revalorización de las pensiones del 3,5 % fijada por el Real Decreto-ley 46/2026, más 1,2 puntos); el importe exacto lo publicará en el BOE la Orden de cotización de 2027 del Ministerio de Inclusión, Seguridad Social y Migraciones. La calculadora pasará a 2027 cuando estén esa Orden y las escalas autonómicas de 2027.`,
   },
   {
     question: '¿Cómo se calcula el sueldo neto en España?',
@@ -175,7 +178,7 @@ import ContextoFiscal from '../components/ContextoFiscal.astro';
         Para quien cobre el SMI, la cuenta de 2027 ya se puede hacer: cotiza el {pct2(tipoEmpleadoIndefinido2027)} de {formatEuros(c27.smiAnual)}, es decir {eurES2(smiNeto2027.ss)} al año, y no paga IRPF: con la tarifa vigente y las escalas autonómicas de 2026, la deducción de {eurES2(c27.deduccionSMI.importe)} cubre toda la cuota en las {smiNeto2027.total} comunidades de régimen común. Neto: {e(smiNeto2027.neto)} al año, unos {e(smiNeto2027.mensual14)} en cada una de las 14 pagas, frente a {e(calcularSueldoNeto(smi2026.anual, 'MD').netoMensual)} en 2026.
       </p>
       <p>
-        Lo que falta: la base máxima de cotización de 2027 sube lo que suban las pensiones (el IPC medio de diciembre a noviembre) más 1,2 puntos (disposición transitoria 38.ª de la Ley General de la Seguridad Social) y se publicará en la Orden de cotización de 2027 del Ministerio de Inclusión, Seguridad Social y Migraciones, en el BOE (la de 2026, Orden PJC/297/2026, salió el 31 de marzo de 2026, con efectos desde el 1 de enero); las comunidades pueden cambiar sus escalas autonómicas en sus presupuestos. Hasta entonces, la calculadora de esta página aplica las cifras de 2026, y cambiará a 2027 en cuanto estén todas publicadas. Fuentes: <a href={fuentes2027.smi} class="text-brand hover:underline" target="_blank" rel="noopener">Real Decreto 1013/2026</a>, <a href={fuentes2027.deduccion} class="text-brand hover:underline" target="_blank" rel="noopener">Real Decreto-ley 38/2026</a>, <a href={fuentes2027.rdl2_2023} class="text-brand hover:underline" target="_blank" rel="noopener">Real Decreto-ley 2/2023</a>.
+        En 12 pagas, el SMI de 2027 equivale a {eurES2(c27.smiAnual / 12)} al mes. La base máxima de cotización de 2027 sube lo que suben las pensiones más 1,2 puntos (disposición transitoria 38.ª de la Ley General de la Seguridad Social): el <a href={fuentePensiones2027} class="text-brand hover:underline" target="_blank" rel="noopener">Real Decreto-ley 46/2026</a> (BOE del 16 de diciembre de 2026) fija esa revalorización en el 3,5 %, así que la base máxima pasa de {eurES2(seguridadSocial2026.baseMaximaMensual)} a {eurES2(seguridadSocial2026.baseMaximaMensual * (1 + p27.subidaBaseMaxima))} al mes, un {pct2(p27.subidaBaseMaxima)} más. Lo que falta: la Orden de cotización de 2027 del Ministerio de Inclusión, Seguridad Social y Migraciones, en el BOE, con el importe exacto y las bases por grupo (la de 2026, Orden PJC/297/2026, salió el 31 de marzo de 2026, con efectos desde el 1 de enero), y las escalas autonómicas que cada comunidad apruebe en sus presupuestos. Hasta entonces, la calculadora de esta página aplica las cifras de 2026, y cambiará a 2027 en cuanto estén todas publicadas. Fuentes: <a href={fuentes2027.smi} class="text-brand hover:underline" target="_blank" rel="noopener">Real Decreto 1013/2026</a>, <a href={fuentes2027.deduccion} class="text-brand hover:underline" target="_blank" rel="noopener">Real Decreto-ley 38/2026</a>, <a href={fuentes2027.rdl2_2023} class="text-brand hover:underline" target="_blank" rel="noopener">Real Decreto-ley 2/2023</a>.
       </p>
 
       <h3 class="mt-10 mb-3 text-lg font-semibold text-charcoal dark:text-gray-100">Normativa y fuentes oficiales</h3>

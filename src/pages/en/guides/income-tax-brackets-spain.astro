@@ -2,6 +2,8 @@
 import Clamp from '../../../components/ui/Clamp.astro';
 import Layout from '../../../components/layout/Layout.astro';
 import { tramosEstatales2026 } from '../../../data/irpf-2026';
+import { cambios2027 as c27, fuentes2027 } from '../../../data/cambios-2027';
+import { eurEN2 } from '../../../lib/fuentes';
 import { getCCAAByCodigo, type CCAACodigo } from '../../../data/comunidades-autonomas';
 /** Combined marginal rate (state + regional) at a given taxable base, read from the official scales. */
 const marginal = (codigo: CCAACodigo, base: number) => {
@@ -64,6 +66,11 @@ import MiniSimAutonome from '../../../components/calc/MiniSimAutonome';
       <h2 class="text-xl font-bold text-charcoal dark:text-gray-100">State IRPF Brackets ({CURRENT_FISCAL_YEAR})</h2>
       <p>
         The state portion of IRPF uses six brackets. The first €12,450 of taxable income is taxed at 9.50%. Income between €12,450 and €20,200 is taxed at 12%. The next segment from €20,200 to €35,200 faces a 15% rate. Between €35,200 and €60,000, the rate rises to 18.50%. Income from €60,000 to €300,000 is taxed at 22.50%, and anything above €300,000 is taxed at 24.50%. Remember, these are only the state rates; the autonomous community adds its own brackets on top, effectively doubling these percentages to produce the total IRPF rate.
+      </p>
+
+      <h2 id="irpf-brackets-2027" class="text-xl font-bold text-charcoal dark:text-gray-100">IRPF Brackets in 2027: the State Scale Stays the Same</h2>
+      <p>
+        The six state brackets above also apply in 2027. <a href={fuentes2027.deduccion} class="text-brand hover:underline" target="_blank" rel="noopener">Royal Decree-law 38/2026</a> (BOE, 18 November 2026) leaves article 63 of the IRPF Act untouched and only widens the low-earner credit: {eurEN2(c27.deduccionSMI.importe)} a year up to {eurEN2(c27.deduccionSMI.hasta)} of gross salary, phased out completely at {eurEN2(c27.deduccionSMI.agotaEn)}. A full-time worker on the 2027 minimum wage of {eurEN2(c27.smiAnual)} therefore pays no income tax in any common-regime region under the 2026 regional scales. Regional brackets for 2027 are set by each community in its budget or tax measures law; until those are published, the tables on this page show the 2026 scales.
       </p>
 
       <h2 class="text-xl font-bold text-charcoal dark:text-gray-100">How Regional Rates Work</h2>

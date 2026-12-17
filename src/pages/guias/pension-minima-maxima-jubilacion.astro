@@ -4,6 +4,7 @@ import GuiaLayout from '../../layouts/GuiaLayout.astro';
 import MiniSimAutonome from '../../components/calc/MiniSimAutonome';
 import { calcularJubilacion, porcentajePorMeses, PARAMS_JUBILACION as J, BASES_2026 } from '../../lib/jubilacion-engine';
 import { fuentesJubilacion, eurES as eur, eurES2 as eur2, numES as num } from '../../lib/fuentes';
+import { pensiones2027 as N, fuentePensiones2027 } from '../../data/pensiones-2027';
 
 const M = J.minimasAnuales, P14 = J.pagasAnuales;
 const ref = { hoyAnio: 2026, hoyMes: 10 };
@@ -18,10 +19,21 @@ const filas = [
   { k: 'Con cónyuge no a cargo', c: 'conyugeNoACargo' as const },
 ];
 
+const sube = (a: number, b: number) => `+${num((b / a - 1) * 100, 1)} %`;
+const corto = { conyugeACargo: 'cónyuge a cargo', unipersonal: 'sin cónyuge', conyugeNoACargo: 'cónyuge no a cargo' };
+const filas2027 = [
+  ...filas.map((f) => [`Mínima 65+, ${corto[f.c]}`, eur2(M['65'][f.c] / P14), eur2(N.minimasAnuales['65'][f.c] / P14), sube(M['65'][f.c], N.minimasAnuales['65'][f.c])]),
+  ['Pensión máxima', eur2(J.pensionMaximaMensual), eur2(N.pensionMaximaMensual), sube(J.pensionMaximaMensual, N.pensionMaximaMensual)],
+  ['No contributiva', eur2(J.pensionNoContributivaAnual / P14), eur2(N.pensionNoContributivaAnual / P14), sube(J.pensionNoContributivaAnual, N.pensionNoContributivaAnual)],
+  ['Límite de ingresos, sin cónyuge (año)', eur(J.limiteIngresosMinimos.sinConyuge), eur(N.limiteIngresosMinimos.sinConyuge), sube(J.limiteIngresosMinimos.sinConyuge, N.limiteIngresosMinimos.sinConyuge)],
+  ['Límite de ingresos, con cónyuge (año)', eur(J.limiteIngresosMinimos.conConyuge), eur(N.limiteIngresosMinimos.conConyuge), sube(J.limiteIngresosMinimos.conConyuge, N.limiteIngresosMinimos.conConyuge)],
+];
+
 const title = 'Pensión mínima y máxima de jubilación 2026: cuantías';
 const description = `Pensión mínima y máxima de jubilación en 2026: ${eur2(J.pensionMaximaMensual)} de tope, mínimas con o sin cónyuge a cargo, límite de ingresos y complemento a mínimos, con simulador.`;
 const faqs = [
   { question: '¿Cuál es la pensión mínima de jubilación en 2026?', answer: `Para titulares de 65 años o más, ${eur2(M['65'].conyugeACargo / P14)} al mes con cónyuge a cargo, ${eur2(M['65'].unipersonal / P14)} sin cónyuge y ${eur2(M['65'].conyugeNoACargo / P14)} con cónyuge no a cargo, en 14 pagas (anexo I del Real Decreto-ley 3/2026). Por debajo de 65 años, las dos últimas cuantías son algo menores.` },
+  { question: '¿Cuánto suben las pensiones en 2027?', answer: `Las contributivas, un ${num(N.revalorizacion * 100, 1)} % desde el 1 de enero de 2027 sobre lo que se cobraba en diciembre de 2026, la media del IPC de diciembre de 2025 a noviembre de 2026 (Real Decreto-ley 46/2026, BOE del 16 de diciembre). Las mínimas suben más: la de 65 años o más con cónyuge a cargo pasa a ${eur2(N.minimasAnuales['65'].conyugeACargo / P14)} al mes y la no contributiva a ${eur2(N.pensionNoContributivaAnual / P14)}. La pensión máxima queda en ${eur2(N.pensionMaximaMensual)} al mes.` },
   { question: '¿Todo el mundo cobra al menos la pensión mínima?', answer: `No. El complemento a mínimos solo se reconoce a quien tiene derecho a una pensión contributiva, reside en España y no supera un límite de otros ingresos: ${eur(J.limiteIngresosMinimos.sinConyuge)} al año sin cónyuge a cargo y ${eur(J.limiteIngresosMinimos.conConyuge)} con cónyuge a cargo. Las rentas del capital y de alquileres también cuentan.` },
   { question: '¿Hay un tope para el complemento a mínimos?', answer: `Sí. El complemento no puede superar la cuantía de la pensión no contributiva, ${eur2(pnc)} al mes en 2026 (${eur(J.pensionNoContributivaAnual)} al año), según el artículo 59 de la Ley General de la Seguridad Social. Con una pensión contributiva muy baja, la suma puede quedar por debajo de la mínima.` },
   { question: '¿Por qué la pensión máxima es menor que la base máxima de cotización?', answer: `Porque la pensión máxima la fija cada año la ley (${eur2(J.pensionMaximaMensual)} en 2026) y la base máxima es otro parámetro (${eur2(BASES_2026.maxima)}). Desde 2025, la pensión máxima sube cada año con el IPC más un incremento adicional acumulativo de 0,115 puntos, para acercar ambas cifras de aquí a 2050.` },
@@ -58,6 +70,25 @@ const related = [
     </div>
     <p>
       Las mínimas subieron mucho más que las demás pensiones: las contributivas en general se revalorizaron un {num(J.revalorizacion2026 * 100, 1)} % en 2026, mientras que las mínimas lo hicieron según el mandato de acercarlas al umbral de pobreza (disposición adicional 53.ª de la Ley General de la Seguridad Social). «Cónyuge a cargo» significa que el cónyuge convive con el pensionista y no tiene ingresos propios por encima del límite legal; si los tiene, se aplica la columna de cónyuge no a cargo.
+    </p>
+  </section>
+
+  <section id="pensiones-2027">
+    <h2 class="text-2xl font-bold text-charcoal dark:text-gray-100">Subida de las pensiones en 2027: un {num(N.revalorizacion * 100, 1)} % y nuevas mínimas</h2>
+    <p>
+      El <a href={fuentePensiones2027} class="text-brand hover:underline" target="_blank" rel="noopener">Real Decreto-ley 46/2026</a>, publicado en el BOE el 16 de diciembre de 2026, revaloriza las pensiones contributivas un {num(N.revalorizacion * 100, 1)} % desde el 1 de enero de 2027: es la media de las tasas interanuales del IPC de diciembre de 2025 a noviembre de 2026, como manda el artículo 58 de la Ley General de la Seguridad Social. Una pensión de 1.200 € al mes en diciembre pasa así a {eur2(1200 * (1 + N.revalorizacion))} en enero, en 14 pagas. Las mínimas y la no contributiva suben bastante más, porque siguen acercándose al umbral de pobreza, y la pensión máxima queda en {eur2(N.pensionMaximaMensual)} al mes, {eur(N.pensionMaximaAnual)} al año.
+    </p>
+    <div class="overflow-x-auto">
+      <table class="my-4 w-full border-collapse text-sm">
+        <caption class="sr-only">Pensiones mínimas, máxima y no contributiva: 2026 y 2027</caption>
+        <thead><tr class="border-b-2 border-gray-300 dark:border-gray-600"><th scope="col" class="px-3 py-2 text-left">Al mes, en 14 pagas</th><th scope="col" class="px-3 py-2 text-right">2026</th><th scope="col" class="px-3 py-2 text-right">2027</th><th scope="col" class="px-3 py-2 text-right">Subida</th></tr></thead>
+        <tbody class="tabular-nums">
+          {filas2027.map(([k, a, b, c]) => <tr class="border-b border-gray-100 dark:border-gray-700"><td class="px-3 py-1">{k}</td><td class="px-3 py-1 text-right">{a}</td><td class="px-3 py-1 text-right">{b}</td><td class="px-3 py-1 text-right">{c}</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Por debajo de 65 años, la mínima sin cónyuge pasa a {eur2(N.minimasAnuales.menor65.unipersonal / P14)} al mes y la de cónyuge no a cargo a {eur2(N.minimasAnuales.menor65.conyugeNoACargo / P14)} (anexo I del mismo real decreto-ley). La revalorización se aplica sola, sin solicitud, en la nómina de enero. El simulador de esta página sigue con las cuantías de 2026 para las pensiones que se cobran este año.
     </p>
   </section>
 

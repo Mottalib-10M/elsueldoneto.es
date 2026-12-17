@@ -9,6 +9,14 @@ import { fuentesJubilacion, eurES as eur, numES as num } from '../../lib/fuentes
 const A = J.anticipada;
 const CV = A.coefVoluntaria as Record<string, number[]>, CI = A.coefInvoluntaria as Record<string, number[]>;
 const DT = (A.coefSobreTope as Record<string, Record<string, number[]>>)['2026'];
+const DT27 = (A.coefSobreTope as Record<string, Record<string, number[]>>)['2027'];
+const E27 = J.edad['2027'];
+const anios = (m: number) => aniosMeses(m, 'es');
+const edades27 = [
+  ['Edad ordinaria', anios(E27.edadConUmbralMeses), anios(E27.edadSinUmbralMeses)],
+  ['Anticipada voluntaria, desde', anios(E27.edadConUmbralMeses - A.voluntaria.mesesMax), anios(E27.edadSinUmbralMeses - A.voluntaria.mesesMax)],
+  ['Anticipada involuntaria, desde', anios(E27.edadConUmbralMeses - A.involuntaria.mesesMax), anios(E27.edadSinUmbralMeses - A.involuntaria.mesesMax)],
+];
 const filasV = ['1', '6', '12', '18', '24'];
 const filasI = ['6', '12', '24', '36', '48'];
 const ref = { hoyAnio: 2026, hoyMes: 10 };
@@ -86,6 +94,37 @@ const related = [
     <h2 class="text-2xl font-bold text-charcoal dark:text-gray-100">Si tu pensión supera la máxima</h2>
     <p>
       Cuando la base reguladora por el porcentaje supera la pensión máxima ({eur(J.pensionMaximaMensual)}), los coeficientes de la voluntaria no se aplican sobre tu pensión teórica, sino sobre la máxima (artículo 210.3), y con una escala transitoria más suave que va endureciéndose hasta 2033 (disposición transitoria 34.ª). En 2026, dos años de adelanto con menos de 38 años y medio cotizados restan un {num(DT['24'][0], 2)} % de la máxima, no un {num(CV['24'][0], 2)} %. Un directivo nacido en diciembre de 1962, con 40 años cotizados siempre por la base máxima, que se jubila ahora con {alto.mesesAnticipo} meses de adelanto, cobra {eur(alto.pensionMensual)}: un {num(alto.coeficiente * 100, 2)} % menos que la máxima.
+    </p>
+  </section>
+
+  <section id="jubilacion-anticipada-2027">
+    <h2 class="text-2xl font-bold text-charcoal dark:text-gray-100">Jubilación anticipada en 2027: edades y tabla de coeficientes</h2>
+    <p>
+      2027 es el último año del calendario de la reforma de 2011 (disposición transitoria 7.ª de la Ley General de la Seguridad Social): la edad ordinaria queda en {anios(E27.edadConUmbralMeses)} para quien acredite {anios(E27.umbralMeses)} cotizados y en {anios(E27.edadSinUmbralMeses)} para los demás. La anticipada se cuenta desde esa edad, así que en 2027 la voluntaria se abre {A.voluntaria.mesesMax} meses antes y la involuntaria {A.involuntaria.mesesMax} meses antes:
+    </p>
+    <div class="overflow-x-auto">
+      <table class="my-4 w-full border-collapse text-sm">
+        <caption class="sr-only">Edades de jubilación ordinaria y anticipada en 2027</caption>
+        <thead><tr class="border-b-2 border-gray-300 dark:border-gray-600"><th scope="col" class="px-3 py-2 text-left">En 2027</th><th scope="col" class="px-3 py-2 text-right">Con {anios(E27.umbralMeses)} cotizados o más</th><th scope="col" class="px-3 py-2 text-right">Con menos</th></tr></thead>
+        <tbody>
+          {edades27.map(([k, a, b]) => <tr class="border-b border-gray-100 dark:border-gray-700"><td class="px-3 py-1">{k}</td><td class="px-3 py-1 text-right">{a}</td><td class="px-3 py-1 text-right">{b}</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Las tablas de coeficientes de los artículos 208 y 207 no cambian en 2027: las de arriba siguen valiendo para la voluntaria y la involuntaria. Lo que sí se endurece es la escala transitoria de quien supera la pensión máxima (disposición transitoria 34.ª), que en 2027 se aplica sobre una máxima de 3.481 € al mes (Real Decreto-ley 46/2026):
+    </p>
+    <div class="overflow-x-auto">
+      <table class="my-4 w-full border-collapse text-sm">
+        <caption class="sr-only">Coeficientes sobre la pensión máxima, 2026 y 2027</caption>
+        <thead><tr class="border-b-2 border-gray-300 dark:border-gray-600"><th scope="col" class="px-3 py-2 text-left">Meses de adelanto</th><th scope="col" class="px-3 py-2 text-right">Menos de 38 a. 6 m., 2026</th><th scope="col" class="px-3 py-2 text-right">Menos de 38 a. 6 m., 2027</th><th scope="col" class="px-3 py-2 text-right">44 a. 6 m. o más, 2026</th><th scope="col" class="px-3 py-2 text-right">44 a. 6 m. o más, 2027</th></tr></thead>
+        <tbody class="tabular-nums">
+          {['1', '12', '24'].map((k) => <tr class="border-b border-gray-100 dark:border-gray-700"><td class="px-3 py-1">{k}</td><td class="px-3 py-1 text-right">{num(DT[k][0], 2)} %</td><td class="px-3 py-1 text-right">{num(DT27[k][0], 2)} %</td><td class="px-3 py-1 text-right">{num(DT[k][3], 2)} %</td><td class="px-3 py-1 text-right">{num(DT27[k][3], 2)} %</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Dos años de adelanto con menos de 38 años y medio cotizados restan en 2027 un {num(DT27['24'][0], 2)} % de la máxima, frente al {num(DT['24'][0], 2)} % de 2026; la escala sigue subiendo cada año hasta igualar la general en 2033. El simulador aplica la edad y la escala del año en que te jubilas.
     </p>
   </section>
 
