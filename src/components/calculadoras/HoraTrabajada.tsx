@@ -1,9 +1,9 @@
 import BarraResultado from '../ui/BarraResultado';
 import { dec } from '../../lib/dec';
 import { useState, useMemo } from 'react';
-import { calcularTarifaHora } from '../../lib/finanz-engine';
+import { calcularTarifaHora, jornadaValida } from '../../lib/finanz-engine';
 import { calcularSueldoNeto, situacionFamiliarDefecto } from '../../lib/irpf-engine';
-import { formatEuros, setFormatLocale } from '../../lib/format-es';
+import { formatEuros, formatEurosCent, setFormatLocale } from '../../lib/format-es';
 import CampoSalario from '../ui/CampoSalario';
 import CampoEntrada from '../ui/CampoEntrada';
 
@@ -20,18 +20,21 @@ export default function HoraTrabajada({ lang = 'es' }: HoraTrabajadaProps) {
   const [festivos, setFestivos] = useState('14');
 
   const brutoNum = Number(brutoAnual) || 0;
-  const horasNum = Math.max(1, Number(horas) || 40);
-  const vacNum = Math.max(0, Number(vacaciones) || 0);
-  const festNum = Math.max(0, Number(festivos) || 0);
+  // Campo vacío o fuera de límites: aviso en lugar de un valor de sustitución silencioso.
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const horasNum = num(horas);
+  const vacNum = num(vacaciones);
+  const festNum = num(festivos);
+  const valido = jornadaValida(horasNum, vacNum, festNum);
 
   const resultado = useMemo(() => {
     const tarifa = calcularTarifaHora(brutoNum, horasNum, vacNum, festNum);
     const neto = calcularSueldoNeto(brutoNum, 'MD', situacionFamiliarDefecto, 14);
-    const tarifaNeta = calcularTarifaHora(neto.netoAnual * (14 / 12), horasNum, vacNum, festNum);
 
     return {
       ...tarifa,
-      tarifaNeta: tarifaNeta.tarifaBruta,
+      // netoAnual ya es anual (bruto − SS − IRPF): se divide tal cual entre las horas del año.
+      tarifaNeta: neto.netoAnual / tarifa.horasAnuales,
       netoAnual: neto.netoAnual,
       brutoMensual: brutoNum / 14,
       netoMensual: neto.netoMensual,
@@ -52,15 +55,22 @@ export default function HoraTrabajada({ lang = 'es' }: HoraTrabajadaProps) {
       </div>
       <div data-resultat className="space-y-6">
         <BarraResultado />
+      {!valido ? (
+        <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200">
+          {l
+            ? 'Enter between 1 and 60 hours per week, 0 to 10 weeks of vacation and 0 to 20 public holidays to see your hourly rate.'
+            : 'Introduce entre 1 y 60 horas por semana, de 0 a 10 semanas de vacaciones y de 0 a 20 días festivos para ver tu precio por hora.'}
+        </p>
+      ) : (<>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 p-6 text-center dark:from-blue-900/30 dark:to-blue-900/10">
           <p data-cle-label className="text-sm font-medium text-blue-600 dark:text-blue-400">{l ? 'Gross hourly rate' : 'Hora bruta'}</p>
-          <p data-cle className="mt-1 text-4xl font-bold text-blue-700 dark:text-blue-300">{formatEuros(resultado.tarifaBruta)}</p>
+          <p data-cle className="mt-1 text-4xl font-bold text-blue-700 dark:text-blue-300">{formatEurosCent(resultado.tarifaBruta)}</p>
           <p className="mt-1 text-xs text-blue-600 dark:text-blue-400">/{l ? 'hour worked' : 'hora trabajada'}</p>
         </div>
         <div className="rounded-xl bg-gradient-to-br from-emerald-50 to-emerald-100 p-6 text-center dark:from-emerald-900/30 dark:to-emerald-900/10">
           <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400">{l ? 'Net hourly rate (approx.)' : 'Hora neta (aprox.)'}</p>
-          <p className="mt-1 text-4xl font-bold text-emerald-700 dark:text-emerald-300">{formatEuros(resultado.tarifaNeta)}</p>
+          <p className="mt-1 text-4xl font-bold text-emerald-700 dark:text-emerald-300">{formatEurosCent(resultado.tarifaNeta)}</p>
           <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">/{l ? 'hour worked (Madrid, single)' : 'hora trabajada (Madrid, soltero)'}</p>
         </div>
       </div>
@@ -78,11 +88,11 @@ export default function HoraTrabajada({ lang = 'es' }: HoraTrabajadaProps) {
             </tr>
             <tr className="border-b border-gray-100 dark:border-gray-700">
               <td className="px-4 py-2 text-gray-600 dark:text-gray-300">{l ? 'Gross hourly rate' : 'Tarifa hora bruta'}</td>
-              <td className="px-4 py-2 text-right tabular-nums font-medium text-blue-600">{formatEuros(resultado.tarifaBruta)}</td>
+              <td className="px-4 py-2 text-right tabular-nums font-medium text-blue-600">{formatEurosCent(resultado.tarifaBruta)}</td>
             </tr>
             <tr className="border-b border-gray-100 dark:border-gray-700">
               <td className="px-4 py-2 text-gray-600 dark:text-gray-300">{l ? 'Net hourly rate (approx.)' : 'Tarifa hora neta (aprox.)'}</td>
-              <td className="px-4 py-2 text-right tabular-nums font-medium text-emerald-600">{formatEuros(resultado.tarifaNeta)}</td>
+              <td className="px-4 py-2 text-right tabular-nums font-medium text-emerald-600">{formatEurosCent(resultado.tarifaNeta)}</td>
             </tr>
             <tr>
               <td className="px-4 py-2 text-gray-600 dark:text-gray-300">{l ? 'Monthly net salary (14 payments)' : 'Sueldo neto mensual (14 pagas)'}</td>
@@ -91,6 +101,7 @@ export default function HoraTrabajada({ lang = 'es' }: HoraTrabajadaProps) {
           </tbody>
         </table>
       </div>
+      </>)}
       </div>
     </div>
   );

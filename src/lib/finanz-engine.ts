@@ -158,15 +158,21 @@ export function calcularImpactoInflacion(
 
 // ── Hourly rate from annual salary ─────────────────────────────────────────
 
+/** Límites de los campos de la jornada; fuera de ellos la calculadora muestra un aviso. */
+export function jornadaValida(horasSemanales: number, semanasVacaciones: number, diasFestivos: number): boolean {
+  return horasSemanales >= 1 && horasSemanales <= 60
+    && semanasVacaciones >= 0 && semanasVacaciones <= 10
+    && diasFestivos >= 0 && diasFestivos <= 20;
+}
+
 export function calcularTarifaHora(
   salarioAnual: number,
   horasSemanales: number = 40,
   semanasVacaciones: number = 5,  // ~22 días de vacaciones
   diasFestivos: number = 14
 ): { tarifaBruta: number; horasAnuales: number } {
-  const semanasLaborables = 52 - semanasVacaciones;
-  const horasFestivosPerdidas = (diasFestivos / 5) * horasSemanales / semanasLaborables;
-  const horasAnuales = semanasLaborables * horasSemanales - horasFestivosPerdidas * semanasLaborables;
+  // Semanas trabajadas × horas, menos los festivos (cada uno vale una quinta parte de la semana).
+  const horasAnuales = (52 - semanasVacaciones) * horasSemanales - (diasFestivos / 5) * horasSemanales;
   return {
     tarifaBruta: salarioAnual / Math.max(horasAnuales, 1),
     horasAnuales: Math.max(horasAnuales, 1),

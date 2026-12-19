@@ -28,6 +28,11 @@ export function formatEuros(amount: number): string {
   return euroFormatter.format(amount);
 }
 
+/** Importe al céntimo (tarifas por hora: « 13,25 € » no puede leerse « 13 € »). */
+export function formatEurosCent(amount: number): string {
+  return nf('eur2', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
+}
+
 export function formatEurosRound(amount: number): string {
   return euroFormatterNoDecimals.format(amount);
 }
