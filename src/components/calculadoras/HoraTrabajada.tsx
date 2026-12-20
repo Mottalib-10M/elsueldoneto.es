@@ -12,8 +12,9 @@ interface HoraTrabajadaProps {
   lang?: 'es' | 'en';
 }
 
-// Una sola señal de éxito por carga de página, sin ningún dato introducido.
-let exitoEnviado = false;
+// Medición sin ningún dato introducido: cada señal sale una sola vez por carga de página y nunca sin acción del visitante.
+const enviados = new Set<string>();
+const enviar = (ev: string) => { if (enviados.has(ev)) return; enviados.add(ev); (window as { gtag?: (...a: unknown[]) => void }).gtag?.('event', ev); };
 
 export default function HoraTrabajada({ lang = 'es' }: HoraTrabajadaProps) {
   setFormatLocale(lang);
@@ -58,12 +59,12 @@ export default function HoraTrabajada({ lang = 'es' }: HoraTrabajadaProps) {
 
   const exito = valido && brutoNum > 0;
   useEffect(() => {
-    if (!tocado) return;
-    if (!exito) { huboError.current = true; return; }
-    if (exitoEnviado) return;
-    exitoEnviado = true;
-    (window as { gtag?: (...a: unknown[]) => void }).gtag?.('event', 'tarifa_hora_valida', { tras_error: huboError.current });
+    if (!tocado || !exito) return;
+    enviar('tarifa_hora_valida');
+    if (huboError.current) enviar('tarifa_hora_corregida');
   }, [tocado, exito]);
+  // Un error cuenta cuando el visitante deja el campo con un valor no admitido, no mientras lo está escribiendo.
+  const alSalir = () => { if (tocado && !valido) { huboError.current = true; enviar('tarifa_hora_error'); } };
 
   const loc = l ? 'en-GB' : 'es-ES';
   const h = (x: number) => x.toLocaleString(loc, { maximumFractionDigits: 1, useGrouping: 'always' } as Intl.NumberFormatOptions);
@@ -73,7 +74,7 @@ export default function HoraTrabajada({ lang = 'es' }: HoraTrabajadaProps) {
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
-      <div className="space-y-6">
+      <div className="space-y-6" onBlur={alSalir}>
       <CampoSalario id="ht-bruto" label={l ? 'Gross salary' : 'Salario bruto'} value={brutoAnual} onChange={tocar(setBrutoAnual)} min={0} max={300000} step="any" divisor={pagas} lang={lang} />
 
       <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-2">
