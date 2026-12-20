@@ -165,14 +165,21 @@ export function jornadaValida(horasSemanales: number, semanasVacaciones: number,
     && diasFestivos >= 0 && diasFestivos <= 20;
 }
 
+/** Jornada anual de convenio (campo opcional): entre 100 y 2.500 horas al año. */
+export function horasConvenioValidas(horas: number): boolean {
+  return horas >= 100 && horas <= 2500;
+}
+
 export function calcularTarifaHora(
   salarioAnual: number,
   horasSemanales: number = 40,
   semanasVacaciones: number = 5,  // ~22 días de vacaciones
-  diasFestivos: number = 14
+  diasFestivos: number = 14,
+  horasConvenio?: number  // jornada anual pactada: ya descuenta vacaciones y festivos, se usa tal cual
 ): { tarifaBruta: number; horasAnuales: number } {
   // Semanas trabajadas × horas, menos los festivos (cada uno vale una quinta parte de la semana).
-  const horasAnuales = (52 - semanasVacaciones) * horasSemanales - (diasFestivos / 5) * horasSemanales;
+  const horasAnuales = horasConvenio
+    ?? (52 - semanasVacaciones) * horasSemanales - (diasFestivos / 5) * horasSemanales;
   return {
     tarifaBruta: salarioAnual / Math.max(horasAnuales, 1),
     horasAnuales: Math.max(horasAnuales, 1),
