@@ -1,10 +1,18 @@
 ---
 import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
 import { calcularSueldoNeto } from '../../lib/irpf-engine';
-const HORAS = 1800;
+import { calcularTarifaHora } from '../../lib/finanz-engine';
+// Same assumptions as the calculator's default settings: 40 h/week, 5 weeks of vacation, 14 public holidays.
+const HORAS = calcularTarifaHora(0, 40, 5, 14).horasAnuales; // 1,768
+const EJEMPLOS = [36, 40].map((h) => ({ h, ...calcularTarifaHora(30000, h, 5, 14) }));
+const NETO_30K = calcularSueldoNeto(30000, 'MD').netoAnual;
+const SMI_ANUAL = 17094;
+const SMI_NETO = calcularSueldoNeto(SMI_ANUAL, 'MD').netoAnual;
+const horasTxt = (x: number) => x.toLocaleString('en-US', { maximumFractionDigits: 1 });
 const FILAS_HORA = [17094, 20000, 25000, 30000, 40000, 50000, 60000, 80000].map((g) => ({ g, neto: calcularSueldoNeto(g, 'MD').netoAnual }));
 const eur2 = (x: number) => '€' + x.toFixed(2);
 const eur0 = (x: number) => '€' + Math.round(x).toLocaleString('en-US');
+const pct = (x: number) => Math.round(x * 100) + '%';
 import HoraTrabajada from '../../components/calculadoras/HoraTrabajada';
 import { CURRENT_FISCAL_YEAR } from '../../config';
 
@@ -12,8 +20,8 @@ const title = `Hourly Wage Calculator Spain ${CURRENT_FISCAL_YEAR}: Salary to Pe
 const description = 'Convert your annual or monthly salary to an hourly rate. Factor in public holidays, vacation days and real working hours to find your true hourly wage in Spain.';
 
 const faqs = [
-  { question: 'How do I calculate my hourly wage from annual salary?', answer: `Divide your annual gross salary by the total number of effective working hours per year. In Spain, the standard maximum is 1,826 hours/year (40 hours/week × 45.65 weeks after holidays). For example, €30,000 gross ÷ 1,826 hours = €16.43/hour gross.` },
-  { question: 'What is the minimum hourly wage in Spain?', answer: `The minimum wage (SMI) in ${CURRENT_FISCAL_YEAR} is €1,221/month in 14 payments (€17,094/year). Divided by 1,800 annual hours, this works out to €9.50/hour gross. The net hourly rate is slightly lower after Social Security contributions. Collective agreements frequently set an annual working time below the statutory maximum, between 1,700 and 1,750 hours, and that figure is the one to use when valuing overtime or a reduction in hours.` },
+  { question: 'How do I calculate my hourly wage from annual salary?', answer: `Divide your annual gross salary by the total number of effective working hours per year. With the calculator's default settings (40 hours a week, 5 weeks of vacation and 14 public holidays) that is 1,768 hours: 47 weeks × 40 hours, minus 112 hours of public holidays. For example, €30,000 gross ÷ 1,768 hours = ${eur2(30000 / HORAS)}/hour gross.` },
+  { question: 'What is the minimum hourly wage in Spain?', answer: `The minimum wage (SMI) in ${CURRENT_FISCAL_YEAR} is €1,221/month in 14 payments (€17,094/year). Divided by 1,768 annual hours, this works out to ${eur2(SMI_ANUAL / HORAS)}/hour gross. The net hourly rate is slightly lower after Social Security contributions. Collective agreements frequently set an annual working time below the statutory maximum, between 1,700 and 1,750 hours, and that figure is the one to use when valuing overtime or a reduction in hours.` },
   { question: 'Does the number of pay periods affect my hourly rate?', answer: 'No, the hourly rate is the same whether you receive 12 or 14 payments. The annual gross is identical in both cases. Only the monthly distribution changes. Your hourly rate is always annual gross divided by annual working hours. What the number of payments does change is monthly cash flow: with fourteen, two months carry roughly double, which matters for budgeting even though the annual total is unchanged.' },
 ];
 ---
@@ -41,7 +49,7 @@ const faqs = [
         Knowing your true hourly wage is essential for comparing job offers, evaluating overtime compensation, and understanding the real value of your time. In Spain, most employment contracts state annual or monthly salaries, making it easy to lose sight of what you earn per hour of work.
       </p>
       <p>
-        The calculation accounts for public holidays (14 nationally plus regional holidays), paid annual leave (minimum 22 working days by law), and your weekly working hours. A full-time worker on a 40-hour week typically works around 1,826 effective hours per year, though this varies slightly by calendar year and collective agreement.
+        The calculation accounts for public holidays (14 nationally plus regional holidays), paid annual leave (minimum 22 working days by law), and your weekly working hours. A full-time worker on a 40-hour week with 5 weeks of vacation and 14 public holidays works 1,768 effective hours per year, the calculator's default; the figure varies with the calendar year and the collective agreement, up to a ceiling usually put at 1,826 hours.
       </p>
     </div>
   </section>
@@ -52,11 +60,33 @@ const faqs = [
     </h3>
     <div class="prose max-w-none text-dark-gray dark:text-gray-300 leading-relaxed">
       <p>
-        Spain's Workers' Statute (Estatuto de los Trabajadores) sets the maximum ordinary working time at <strong>40 hours per week on an annual average</strong> and <strong>1,826 hours per year</strong>. This annual maximum is derived from the weekly limit minus the time lost to holidays and rest days. Understanding the exact calculation helps you verify your contract and payslip. The formula works as follows: A year has 365 days. Subtracting 52 Sundays, 52 Saturdays (for Monday-to-Friday workers), 14 public holidays, and 22 working days of annual leave gives approximately 225 effective working days. At 8 hours per day, this yields 1,800 hours. The exact number varies each year depending on how public holidays fall (some may coincide with weekends), which is why you will see figures ranging from 1,780 to 1,826 hours depending on the source and year.
+        Spain's Workers' Statute (Estatuto de los Trabajadores) sets the maximum ordinary working time at <strong>40 hours per week on an annual average</strong>, a ceiling usually expressed as <strong>1,826 hours per year</strong>. What you actually work is lower once your leave is deducted. All 52 weeks of the year are paid, but not all are worked: with 5 weeks of vacation, 47 working weeks remain, or 1,880 hours at 40 hours a week. The 14 public holidays remove another 14 working days of 8 hours, or 112 hours. That leaves <strong>1,768 hours</strong>, the figure this calculator uses by default. With only the legal minimum of 22 working days of leave (4.4 weeks), the same calculation gives 1,792 hours. The exact number also varies each year depending on how public holidays fall (some may coincide with weekends), which is why you will see figures ranging from about 1,770 to 1,826 hours depending on the source and year. If your agreement states an annual figure, type it in the optional field: it is used as it stands, with no second deduction for vacation or holidays.
       </p>
       <p>
         Many collective agreements (convenios colectivos) set even lower limits. For example, the banking sector agreement establishes approximately 1,700 annual hours, while some industrial agreements set 1,750 hours. If your collective agreement specifies fewer hours than the legal maximum, the agreement's figure applies, effectively increasing your hourly rate for the same annual salary.
       </p>
+      <p>
+        Example with €30,000 gross on a 36-hour and a 40-hour week (net of {eur0(NETO_30K)} a year for a single taxpayer in Madrid, the same in 12 or 14 payments):
+      </p>
+      <div class="overflow-x-auto my-4">
+        <table class="min-w-full text-sm border border-gray-200 dark:border-gray-700">
+          <thead class="bg-gray-50 dark:bg-gray-700">
+            <tr>
+              <th class="px-4 py-2 text-left">Working week</th>
+              <th class="px-4 py-2 text-left">Hours per year</th>
+              <th class="px-4 py-2 text-left">Gross hourly rate</th>
+              <th class="px-4 py-2 text-left">Approx. net hourly rate</th>
+            </tr>
+          </thead>
+          <tbody>
+            {EJEMPLOS.map(({ h, horasAnuales, tarifaBruta }) => (
+              <tr class="border-t border-gray-200 dark:border-gray-700">
+                <td class="px-4 py-2">{h} hours</td><td class="px-4 py-2">47 × {h} − 14 × {horasTxt(h / 5)} = {horasTxt(horasAnuales)}</td><td class="px-4 py-2">{eur2(tarifaBruta)}</td><td class="px-4 py-2">{eur2(NETO_30K / horasAnuales)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   </section>
 
@@ -66,7 +96,7 @@ const faqs = [
     </h3>
     <div class="prose max-w-none text-dark-gray dark:text-gray-300 leading-relaxed">
       <p>
-        The following table converts common Spanish salaries to their hourly equivalents, showing both gross and approximate net rates. Net figures assume a single taxpayer in Madrid with 14 payments and standard deductions, using 1,800 effective working hours per year.
+        The following table converts common Spanish salaries to their hourly equivalents, showing both gross and approximate net rates. Net figures assume a single taxpayer in Madrid with 14 payments and standard deductions, using 1,768 effective working hours per year (40 hours a week, 5 weeks of vacation, 14 public holidays).
       </p>
       <div class="overflow-x-auto my-4">
         <table class="min-w-full text-sm border border-gray-200 dark:border-gray-700">
@@ -88,7 +118,7 @@ const faqs = [
         </table>
       </div>
       <p>
-        The gap between gross and net hourly rates widens as salary increases, reflecting Spain's progressive tax system. At the minimum wage, you keep about 88% of your gross hourly rate, while at €80,000 you keep around 67%. This table is particularly useful for freelancers setting their rates, as you need to charge significantly more than your desired net hourly rate to account for taxes and Social Security.
+        The gap between gross and net hourly rates widens as salary increases, reflecting Spain's progressive tax system. At the minimum wage, you keep about {pct(FILAS_HORA[0].neto / FILAS_HORA[0].g)} of your gross hourly rate, while at €80,000 you keep around {pct(FILAS_HORA[7].neto / FILAS_HORA[7].g)}. This table is particularly useful for freelancers setting their rates, as you need to charge significantly more than your desired net hourly rate to account for taxes and Social Security.
       </p>
     </div>
   </section>
@@ -114,7 +144,7 @@ const faqs = [
         <strong>Exceptions:</strong> Overtime for force majeure (preventing or repairing extraordinary damage) does not count toward the 80-hour annual limit. Part-time workers are generally prohibited from working overtime, though they may work complementary hours (horas complementarias) up to limits established in their contract.
       </p>
       <p>
-        To calculate what your overtime hour is worth, take your gross hourly rate and apply the premium from your collective agreement. For example, a worker earning €30,000 gross (€16.67/hour) with a 75% overtime premium would earn approximately €29.17 gross per overtime hour.
+        To calculate what your overtime hour is worth, take your gross hourly rate and apply the premium from your collective agreement. For example, a worker earning €30,000 gross ({eur2(30000 / HORAS)}/hour) with a 75% overtime premium would earn approximately {eur2(30000 / HORAS * 1.75)} gross per overtime hour.
       </p>
     </div>
   </section>
@@ -128,7 +158,7 @@ const faqs = [
         Spain has been actively debating a reduction in the standard working week from 40 hours to <strong>37.5 hours</strong>, without any reduction in pay. This proposal, championed by the Ministry of Labour, would represent one of the most significant changes to Spanish working conditions in decades.
       </p>
       <p>
-        If implemented, the reform would reduce annual working hours from approximately 1,800 to around 1,690 hours. For workers, this effectively increases the hourly rate without changing their salary. A worker earning €30,000 annually would see their gross hourly rate rise from €16.67 to approximately €17.75, a 6.5% increase in the value of each working hour.
+        If implemented, the reform would reduce annual working hours from 1,768 to around 1,658 hours, with the same 5 weeks of vacation and 14 public holidays. For workers, this effectively increases the hourly rate without changing their salary. A worker earning €30,000 annually would see their gross hourly rate rise from {eur2(30000 / HORAS)} to approximately {eur2(calcularTarifaHora(30000, 37.5, 5, 14).tarifaBruta)}, a 6.7% increase in the value of each working hour.
       </p>
       <p>
         The proposal has faced resistance from employer organisations, particularly small and medium enterprises that argue the increased per-hour labour cost could reduce competitiveness and employment. Supporters point to studies suggesting that reduced working hours can maintain or even improve productivity while enhancing worker wellbeing.
@@ -171,13 +201,13 @@ const faqs = [
         Spain's minimum interprofessional wage (Salario Mínimo Interprofesional, or SMI) is set annually by the government. For 2026, the SMI stands at <strong>€1,221 per month in 14 payments</strong>, equivalent to <strong>€17,094 per year</strong>. Understanding this figure on an hourly basis provides context for evaluating wages across different contract types.
       </p>
       <p>
-        Dividing the annual SMI by standard working hours: €17,094 / 1,800 hours = <strong>€9.50 gross per hour</strong>. After employee Social Security contributions (6.50%), and with no income tax at this level thanks to the 2026 minimum-wage credit, the net hourly rate is <strong>€8.88</strong>.
+        Dividing the annual SMI by standard working hours: €17,094 / 1,768 hours = <strong>{eur2(SMI_ANUAL / HORAS)} gross per hour</strong>. After employee Social Security contributions (6.50%), and with no income tax at this level thanks to the 2026 minimum-wage credit, the net hourly rate is <strong>{eur2(SMI_NETO / HORAS)}</strong>.
       </p>
       <p>
         For context, Spain's minimum hourly wage compares as follows within the EU: France sets its SMIC at approximately €11.65 gross per hour, Germany's Mindestlohn is €12.82 per hour, and Portugal's minimum wage translates to roughly €4.85 per hour. Spain sits in the middle of the pack among western European nations, though its lower cost of living (particularly outside Madrid and Barcelona) means purchasing power is relatively stronger than the raw number suggests.
       </p>
       <p>
-        Workers paid at or near the minimum wage should pay particular attention to their contract's weekly hours. A full-time contract at minimum wage on a 40-hour week yields €9.50/hour, but a reduced-hours contract paying the same monthly amount for fewer hours effectively pays more per hour. Conversely, if you are working more than 40 hours but only being paid for 40, you are being underpaid and should raise this with your employer or the labour inspectorate.
+        Workers paid at or near the minimum wage should pay particular attention to their contract's weekly hours. A full-time contract at minimum wage on a 40-hour week yields {eur2(SMI_ANUAL / HORAS)}/hour, but a reduced-hours contract paying the same monthly amount for fewer hours effectively pays more per hour. Conversely, if you are working more than 40 hours but only being paid for 40, you are being underpaid and should raise this with your employer or the labour inspectorate.
       </p>
     </div>
   </section>

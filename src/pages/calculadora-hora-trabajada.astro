@@ -2,6 +2,13 @@
 import CalculadoraLayout from '../layouts/CalculadoraLayout.astro';
 import HoraTrabajada from '../components/calculadoras/HoraTrabajada';
 import { CURRENT_FISCAL_YEAR } from '../config';
+import { calcularTarifaHora } from '../lib/finanz-engine';
+import { calcularSueldoNeto } from '../lib/irpf-engine';
+// Mismas hipótesis que la calculadora por defecto: 5 semanas de vacaciones, 14 festivos, Madrid.
+const EJEMPLOS = [36, 40].map((h) => ({ h, ...calcularTarifaHora(30000, h, 5, 14) }));
+const NETO_30K = calcularSueldoNeto(30000, 'MD').netoAnual;
+const n = (x: number, d = 0) => x.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' });
+const horasTxt = (x: number) => n(x, Number.isInteger(x) ? 0 : 1);
 
 const title = `Sueldo por hora ${CURRENT_FISCAL_YEAR}: cuánto ganas realmente por hora`;
 const description = 'Convierte tu salario anual o mensual a precio por hora bruta y neta. Incluye festivos, vacaciones y jornada real para calcular tu tarifa horaria exacta.';
@@ -53,6 +60,30 @@ const faqs = [
       <h3 class="mt-10 mb-3 text-lg font-semibold text-charcoal dark:text-gray-100">El cálculo: de 52 semanas a horas efectivas</h3>
       <p>
         Un año tiene 52 semanas, pero un trabajador no trabaja las 52. Hay que restar las semanas de vacaciones, cuyo mínimo legal en España son 30 días naturales, equivalentes a unas 4,3 semanas, aunque muchos convenios dan 22-25 días laborables (entre 4,4 y 5 semanas). También se restan los festivos: España tiene 14 días festivos anuales (nacionales, autonómicos y locales), lo que equivale a 2,8 semanas de trabajo a 5 días por semana. Con una jornada estándar de 40 horas, 5 semanas de vacaciones y 14 festivos, las horas efectivas anuales son 1.768: 47 semanas × 40 horas = 1.880, menos 112 horas de festivos (14 días × 8 horas). Un salario de 30.000 € brutos entre 1.768 horas da una tarifa bruta de 16,97 €/hora.
+      </p>
+      <h3 class="mt-10 mb-3 text-lg font-semibold text-charcoal dark:text-gray-100">Ejemplo: 30.000 € brutos con 36 y con 40 horas semanales</h3>
+      <p>
+        Las 52 semanas del año se pagan todas, pero no todas se trabajan: con 5 semanas de vacaciones quedan 47 semanas de trabajo, y los 14 festivos restan otros 14 días laborables, cada uno una quinta parte de la semana. Con el mismo sueldo de 30.000 € brutos (unos {n(NETO_30K)} € netos al año en Madrid, soltero sin hijos, igual en 12 que en 14 pagas), la hora vale esto:
+      </p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm border-collapse my-4">
+          <thead>
+            <tr class="border-b-2 border-gray-300 dark:border-gray-600">
+              <th class="px-3 py-2 text-left">Jornada semanal</th>
+              <th class="px-3 py-2 text-right">Horas al año</th>
+              <th class="px-3 py-2 text-right">Hora bruta</th>
+              <th class="px-3 py-2 text-right">Hora neta (aprox.)</th>
+            </tr>
+          </thead>
+          <tbody class="tabular-nums">
+            {EJEMPLOS.map(({ h, horasAnuales, tarifaBruta }) => (
+              <tr class="border-b border-gray-100 dark:border-gray-700"><td class="px-3 py-1">{h} horas</td><td class="px-3 py-1 text-right">47 × {h} − 14 × {horasTxt(h / 5)} = {horasTxt(horasAnuales)}</td><td class="px-3 py-1 text-right">{n(tarifaBruta, 2)} €</td><td class="px-3 py-1 text-right">{n(NETO_30K / horasAnuales, 2)} €</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Si tu convenio fija una jornada anual (por ejemplo, 1.750 horas), indícala en el campo opcional de la calculadora: se usa tal cual, sin volver a restar vacaciones ni festivos. Con 28.000 € brutos y 1.750 horas, la hora bruta es de 16,00 €.
       </p>
       <h3 class="mt-10 mb-3 text-lg font-semibold text-charcoal dark:text-gray-100">¿Por qué importa conocer tu tarifa horaria?</h3>
       <p>
